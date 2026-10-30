@@ -107,7 +107,6 @@ Item {
     }
 
     readonly property bool hasBindingsHook: {
-        if (!hyprBindingsFile.loaded) return false;
         var txt = hyprBindingsFile.text();
         return txt.indexOf("io.github.codesmith28.omalt-tab") !== -1 ||
                txt.indexOf("omalt-tab") !== -1 ||
