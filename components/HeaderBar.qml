@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../js/Dimensions.js" as Dimensions
 
@@ -24,14 +25,14 @@ Item {
             width: Dimensions.header.brandBoxSize
             height: width
             radius: Dimensions.header.brandBoxRadius
-            color: Util.alpha(Color.accent, 0.15)
+            color: Util.alpha(Commons.Color.accent, 0.15)
             border.width: 1
-            border.color: Util.alpha(Color.accent, 0.35)
+            border.color: Util.alpha(Commons.Color.accent, 0.35)
 
             Text {
                 anchors.centerIn: parent
                 text: "󰕴"
-                color: Color.accent
+                color: Commons.Color.accent
                 font.pixelSize: Dimensions.header.brandIconSize
                 font.family: Style.font.resolvedFamily || Style.font.family
             }
@@ -40,7 +41,7 @@ Item {
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: root.title
-            color: Color.menu.text
+            color: Commons.Color.menu.text
             font.family: Style.font.resolvedFamily || Style.font.family
             font.pixelSize: Dimensions.header.titleFontSize
             font.bold: true
@@ -54,9 +55,9 @@ Item {
             height: Dimensions.header.devTagHeight
             width: devTagRow.implicitWidth + Dimensions.header.devTagPadding
             radius: Dimensions.header.devTagRadius
-            color: Util.alpha(Color.accent, 0.20)
+            color: Util.alpha(Commons.Color.accent, 0.20)
             border.width: 1
-            border.color: Color.accent
+            border.color: Commons.Color.accent
 
             Row {
                 id: devTagRow
@@ -66,7 +67,7 @@ Item {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "󰅩"
-                    color: Color.accent
+                    color: Commons.Color.accent
                     font.family: Style.font.resolvedFamily || Style.font.family
                     font.pixelSize: Dimensions.header.devTagFontSize
                 }
@@ -75,7 +76,7 @@ Item {
                     id: txtDev
                     anchors.verticalCenter: parent.verticalCenter
                     text: "DEV MODE"
-                    color: Color.accent
+                    color: Commons.Color.accent
                     font.family: Style.font.resolvedFamily || Style.font.family
                     font.pixelSize: Dimensions.header.devTagFontSize
                     font.bold: true
@@ -92,9 +93,9 @@ Item {
             height: Dimensions.header.shotBtnHeight
             width: shotRow.implicitWidth + Dimensions.header.shotBtnPadding
             radius: Dimensions.header.shotBtnRadius
-            color: shotMouse.containsMouse ? Util.alpha(Color.accent, 0.28) : Util.alpha(Color.foreground, 0.08)
+            color: shotMouse.containsMouse ? Util.alpha(Commons.Color.accent, 0.28) : Util.alpha(Commons.Color.foreground, 0.08)
             border.width: 1
-            border.color: shotMouse.containsMouse ? Color.accent : Util.alpha(Color.foreground, 0.20)
+            border.color: shotMouse.containsMouse ? Commons.Color.accent : Util.alpha(Commons.Color.foreground, 0.20)
 
             Row {
                 id: shotRow
@@ -104,7 +105,7 @@ Item {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: ""
-                    color: shotMouse.containsMouse ? Color.accent : Color.foreground
+                    color: shotMouse.containsMouse ? Commons.Color.accent : Commons.Color.foreground
                     font.family: Style.font.resolvedFamily || Style.font.family
                     font.pixelSize: Dimensions.header.shotBtnFontSize
                 }
@@ -113,7 +114,7 @@ Item {
                     id: txtShot
                     anchors.verticalCenter: parent.verticalCenter
                     text: "Screenshot"
-                    color: shotMouse.containsMouse ? Color.accent : Color.foreground
+                    color: shotMouse.containsMouse ? Commons.Color.accent : Commons.Color.foreground
                     font.family: Style.font.resolvedFamily || Style.font.family
                     font.pixelSize: Dimensions.header.shotBtnFontSize
                     font.bold: true
@@ -143,16 +144,16 @@ Item {
             height: Dimensions.header.shortcutHeight
             width: txtPrtScn.implicitWidth + Dimensions.header.shortcutPadding
             radius: Dimensions.header.shortcutRadius
-            color: Util.alpha(Color.foreground, Style.normalFillAlpha)
+            color: Util.alpha(Commons.Color.foreground, Style.normalFillAlpha)
             border.width: 1
-            border.color: Util.alpha(Color.foreground, Style.normalBorderAlpha)
+            border.color: Util.alpha(Commons.Color.foreground, Style.normalBorderAlpha)
             visible: root.devMode && root.width >= Dimensions.header.shortcutThresholdWide
 
             Text {
                 id: txtPrtScn
                 anchors.centerIn: parent
                 text: "PrtScn"
-                color: Color.foreground
+                color: Commons.Color.foreground
                 font.family: Style.font.resolvedFamily || Style.font.family
                 font.pixelSize: Dimensions.header.shortcutFontSize
                 font.bold: true
@@ -165,16 +166,16 @@ Item {
             height: Dimensions.header.shortcutHeight
             width: txtWs.implicitWidth + Dimensions.header.shortcutPadding
             radius: Dimensions.header.shortcutRadius
-            color: Util.alpha(Color.foreground, Style.normalFillAlpha)
+            color: Util.alpha(Commons.Color.foreground, Style.normalFillAlpha)
             border.width: 1
-            border.color: Util.alpha(Color.foreground, Style.normalBorderAlpha)
+            border.color: Util.alpha(Commons.Color.foreground, Style.normalBorderAlpha)
             visible: root.width >= Dimensions.header.shortcutThresholdCompact
 
             Text {
                 id: txtWs
                 anchors.centerIn: parent
                 text: "WS [A-Z]"
-                color: Color.foreground
+                color: Commons.Color.foreground
                 font.family: Style.font.resolvedFamily || Style.font.family
                 font.pixelSize: Dimensions.header.shortcutFontSize
                 font.bold: true
@@ -187,16 +188,16 @@ Item {
             height: Dimensions.header.shortcutHeight
             width: txtWin.implicitWidth + Dimensions.header.shortcutPadding
             radius: Dimensions.header.shortcutRadius
-            color: Util.alpha(Color.foreground, Style.normalFillAlpha)
+            color: Util.alpha(Commons.Color.foreground, Style.normalFillAlpha)
             border.width: 1
-            border.color: Util.alpha(Color.foreground, Style.normalBorderAlpha)
+            border.color: Util.alpha(Commons.Color.foreground, Style.normalBorderAlpha)
             visible: root.width >= Dimensions.header.shortcutThresholdMid
 
             Text {
                 id: txtWin
                 anchors.centerIn: parent
                 text: "Win [1-9]"
-                color: Color.foreground
+                color: Commons.Color.foreground
                 font.family: Style.font.resolvedFamily || Style.font.family
                 font.pixelSize: Dimensions.header.shortcutFontSize
                 font.bold: true

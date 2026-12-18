@@ -1,5 +1,6 @@
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../js/Dimensions.js" as Dimensions
 
@@ -40,9 +41,9 @@ Rectangle {
     height: cardHeight
     radius: Dimensions.card.radius
 
-    color: containsSelected ? Util.alpha(Color.accent, 0.12) : Util.alpha(Color.foreground, 0.03)
+    color: containsSelected ? Util.alpha(Commons.Color.accent, 0.12) : Util.alpha(Commons.Color.foreground, 0.03)
     border.width: containsSelected ? 2 : 1
-    border.color: containsSelected ? Color.accent : (isActive ? Util.alpha(Color.accent, 0.5) : Util.alpha(Color.foreground, 0.15))
+    border.color: containsSelected ? Commons.Color.accent : (isActive ? Util.alpha(Commons.Color.accent, 0.5) : Util.alpha(Commons.Color.foreground, 0.15))
 
     Behavior on color { ColorAnimation { duration: 120 } }
     Behavior on border.color { ColorAnimation { duration: 120 } }
@@ -70,15 +71,15 @@ Rectangle {
                     width: Dimensions.card.letterBadgeSize
                     height: width
                     radius: Dimensions.card.letterBadgeRadius
-                    color: root.containsSelected ? Color.accent : Util.alpha(Color.foreground, 0.08)
+                    color: root.containsSelected ? Commons.Color.accent : Util.alpha(Commons.Color.foreground, 0.08)
                     border.width: 1
-                    border.color: root.containsSelected ? Color.accent : Util.alpha(Color.foreground, 0.2)
+                    border.color: root.containsSelected ? Commons.Color.accent : Util.alpha(Commons.Color.foreground, 0.2)
 
                     Text {
                         anchors.centerIn: parent
                         textFormat: Text.PlainText
                         text: root.letter
-                        color: root.containsSelected ? Color.background : Color.foreground
+                        color: root.containsSelected ? Commons.Color.background : Commons.Color.foreground
                         font.bold: true
                         font.pixelSize: Dimensions.card.letterBadgeFontSize
                         font.family: Style.font.resolvedFamily || Style.font.family
@@ -90,7 +91,7 @@ Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     textFormat: Text.PlainText
                     text: root.cardWidth < Dimensions.card.nameThresholdCompact ? ("WS " + root.name) : ("Workspace " + root.name)
-                    color: root.containsSelected ? Color.foreground : (root.isActive ? Color.foreground : Color.muted)
+                    color: root.containsSelected ? Commons.Color.foreground : (root.isActive ? Commons.Color.foreground : Commons.Color.muted)
                     font.family: Style.font.resolvedFamily || Style.font.family
                     font.pixelSize: Dimensions.card.nameFontSize
                     font.weight: root.containsSelected ? Font.Bold : Font.Medium
@@ -104,9 +105,9 @@ Rectangle {
                 width: txtCount.implicitWidth + Dimensions.card.countBadgePadding
                 height: Dimensions.card.countBadgeHeight
                 radius: Dimensions.card.countBadgeRadius
-                color: Util.alpha(Color.foreground, 0.05)
+                color: Util.alpha(Commons.Color.foreground, 0.05)
                 border.width: 1
-                border.color: Util.alpha(Color.foreground, 0.15)
+                border.color: Util.alpha(Commons.Color.foreground, 0.15)
                 visible: root.cardWidth >= Dimensions.card.countBadgeThreshold
 
                 Text {
@@ -114,7 +115,7 @@ Rectangle {
                     anchors.centerIn: parent
                     textFormat: Text.PlainText
                     text: root.hasWindows ? (root.windows.length + " win") : "empty"
-                    color: root.hasWindows ? Color.foreground : Color.muted
+                    color: root.hasWindows ? Commons.Color.foreground : Commons.Color.muted
                     font.family: Style.font.resolvedFamily || Style.font.family
                     font.pixelSize: Dimensions.card.countBadgeFontSize
                 }
@@ -133,9 +134,9 @@ Rectangle {
             width: parent.width
             height: parent.height - wsHeader.height - parent.spacing
             radius: Dimensions.card.viewportRadius
-            color: Util.alpha(Color.background, 0.85)
+            color: Util.alpha(Commons.Color.background, 0.85)
             border.width: 1
-            border.color: root.containsSelected ? Util.alpha(Color.accent, 0.35) : Util.alpha(Color.foreground, 0.1)
+            border.color: root.containsSelected ? Util.alpha(Commons.Color.accent, 0.35) : Util.alpha(Commons.Color.foreground, 0.1)
             clip: true
 
             Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
@@ -154,7 +155,7 @@ Rectangle {
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: "󰍹"
-                        color: root.containsSelected ? Color.accent : Color.muted
+                        color: root.containsSelected ? Commons.Color.accent : Commons.Color.muted
                         font.family: Style.font.resolvedFamily || Style.font.family
                         font.pixelSize: Dimensions.card.emptyIconSize
                     }
@@ -162,7 +163,7 @@ Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
                         textFormat: Text.PlainText
                         text: root.containsSelected ? "Empty Workspace" : "Empty"
-                        color: root.containsSelected ? Color.accent : Color.muted
+                        color: root.containsSelected ? Commons.Color.accent : Commons.Color.muted
                         font.family: Style.font.resolvedFamily || Style.font.family
                         font.pixelSize: Dimensions.card.emptyTitleSize
                         font.bold: root.containsSelected
@@ -173,7 +174,7 @@ Rectangle {
                         text: root.containsSelected
                             ? (root.devMode ? "Press Enter to switch" : "Release Alt to switch")
                             : ("Press [" + root.letter + "] to switch")
-                        color: root.containsSelected ? Color.foreground : Color.muted
+                        color: root.containsSelected ? Commons.Color.foreground : Commons.Color.muted
                         font.family: Style.font.resolvedFamily || Style.font.family
                         font.pixelSize: Dimensions.card.emptyHintSize
                     }

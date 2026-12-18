@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../js/Icons.js" as Icons
 import "../js/Dimensions.js" as Dimensions
@@ -56,9 +57,9 @@ Rectangle {
     height: winData ? Math.max(Dimensions.windowTile.minHeight, Math.min(parent.height - y, Math.round(winData.normH * parent.height))) : Dimensions.windowTile.minHeight
 
     radius: Dimensions.windowTile.radius
-    color: isSelected ? Util.alpha(Color.accent, 0.22) : (mouseArea.containsMouse ? Util.alpha(Color.foreground, 0.10) : Util.alpha(Color.foreground, 0.05))
+    color: isSelected ? Util.alpha(Commons.Color.accent, 0.22) : (mouseArea.containsMouse ? Util.alpha(Commons.Color.foreground, 0.10) : Util.alpha(Commons.Color.foreground, 0.05))
     border.width: isSelected ? Dimensions.windowTile.borderWidthSelected : Dimensions.windowTile.borderWidthNormal
-    border.color: isSelected ? Color.accent : (mouseArea.containsMouse ? Util.alpha(Color.accent, 0.5) : Util.alpha(Color.foreground, 0.15))
+    border.color: isSelected ? Commons.Color.accent : (mouseArea.containsMouse ? Util.alpha(Commons.Color.accent, 0.5) : Util.alpha(Commons.Color.foreground, 0.15))
 
     clip: true
 
@@ -76,7 +77,7 @@ Rectangle {
         radius: Math.max(1, root.radius - root.border.width)
         color: "transparent"
         border.width: 1
-        border.color: root.isSelected ? Util.alpha(Color.accent, 0.35) : "transparent"
+        border.color: root.isSelected ? Util.alpha(Commons.Color.accent, 0.35) : "transparent"
         visible: root.isSelected
         z: 1
     }
@@ -100,9 +101,9 @@ Rectangle {
         width: Math.max(badgeBaseSize, txtIndex.implicitWidth + 8)
         radius: Dimensions.windowTile.indexBadgeRadius
 
-        color: root.isSelected ? Color.accent : Util.alpha(Color.background, 0.85)
+        color: root.isSelected ? Commons.Color.accent : Util.alpha(Commons.Color.background, 0.85)
         border.width: 1
-        border.color: Color.accent
+        border.color: Commons.Color.accent
 
         Behavior on color { ColorAnimation { duration: 100 } }
         Behavior on border.color { ColorAnimation { duration: 100 } }
@@ -112,7 +113,7 @@ Rectangle {
             anchors.centerIn: parent
             textFormat: Text.PlainText
             text: root.winData ? root.winData.wsIndex : "1"
-            color: root.isSelected ? Color.background : Color.accent
+            color: root.isSelected ? Commons.Color.background : Commons.Color.accent
             font.pixelSize: Math.max(9, Math.min(Dimensions.windowTile.indexBadgeFontSize, Math.round(parent.height * 0.55)))
             font.bold: true
             font.family: Style.font.resolvedFamily || Style.font.family
@@ -131,9 +132,9 @@ Rectangle {
         width: Dimensions.windowTile.miniGroupBadgeSize
         height: width
         radius: Dimensions.windowTile.miniGroupBadgeRadius
-        color: root.isSelected ? Color.accent : Util.alpha(Color.background, 0.85)
+        color: root.isSelected ? Commons.Color.accent : Util.alpha(Commons.Color.background, 0.85)
         border.width: 1
-        border.color: Color.accent
+        border.color: Commons.Color.accent
 
         Behavior on color { ColorAnimation { duration: 100 } }
         Behavior on border.color { ColorAnimation { duration: 100 } }
@@ -142,7 +143,7 @@ Rectangle {
             anchors.centerIn: parent
             textFormat: Text.PlainText
             text: "󰓩"
-            color: root.isSelected ? Color.background : Color.accent
+            color: root.isSelected ? Commons.Color.background : Commons.Color.accent
             font.pixelSize: Dimensions.windowTile.miniGroupBadgeFontSize
             font.family: Style.font.resolvedFamily || Style.font.family
         }
@@ -162,7 +163,7 @@ Rectangle {
         anchors.rightMargin: root.border.width
         height: Dimensions.windowTile.tabBarHeight
         radius: Dimensions.windowTile.tabBarRadius
-        color: Util.alpha(Color.background, 0.85)
+        color: Util.alpha(Commons.Color.background, 0.85)
 
         // Bottom divider line separating tab strip from window content
         Rectangle {
@@ -170,7 +171,7 @@ Rectangle {
             anchors.left: parent.left
             anchors.right: parent.right
             height: 1
-            color: root.isSelected ? Util.alpha(Color.accent, 0.35) : Util.alpha(Color.foreground, 0.12)
+            color: root.isSelected ? Util.alpha(Commons.Color.accent, 0.35) : Util.alpha(Commons.Color.foreground, 0.12)
         }
 
         // Row of tab pills
@@ -196,17 +197,17 @@ Rectangle {
                     radius: Dimensions.windowTile.tabPillRadius
 
                     color: isThisTabSelected
-                        ? Color.accent
+                        ? Commons.Color.accent
                         : (isThisTileWindow
-                            ? Util.alpha(Color.accent, 0.18)
-                            : (tabMouseArea.containsMouse ? Util.alpha(Color.foreground, 0.12) : Util.alpha(Color.foreground, 0.06)))
+                            ? Util.alpha(Commons.Color.accent, 0.18)
+                            : (tabMouseArea.containsMouse ? Util.alpha(Commons.Color.foreground, 0.12) : Util.alpha(Commons.Color.foreground, 0.06)))
 
                     border.width: 1
                     border.color: isThisTabSelected
-                        ? Color.accent
+                        ? Commons.Color.accent
                         : (isThisTileWindow
-                            ? Util.alpha(Color.accent, 0.5)
-                            : (tabMouseArea.containsMouse ? Util.alpha(Color.foreground, 0.3) : Util.alpha(Color.foreground, 0.12)))
+                            ? Util.alpha(Commons.Color.accent, 0.5)
+                            : (tabMouseArea.containsMouse ? Util.alpha(Commons.Color.foreground, 0.3) : Util.alpha(Commons.Color.foreground, 0.12)))
 
                     Behavior on color { ColorAnimation { duration: 100 } }
                     Behavior on border.color { ColorAnimation { duration: 100 } }
@@ -220,8 +221,8 @@ Rectangle {
                             textFormat: Text.PlainText
                             text: tabPill.modelData.wsIndex
                             color: tabPill.isThisTabSelected
-                                ? Color.background
-                                : (tabPill.isThisTileWindow ? Color.accent : Color.foreground)
+                                ? Commons.Color.background
+                                : (tabPill.isThisTileWindow ? Commons.Color.accent : Commons.Color.foreground)
                             font.pixelSize: Dimensions.windowTile.tabPillFontSize
                             font.bold: true
                             font.family: Style.font.resolvedFamily || Style.font.family
@@ -264,7 +265,7 @@ Rectangle {
 
             Text {
                 text: "󰓩"
-                color: root.isSelected ? Color.accent : Color.muted
+                color: root.isSelected ? Commons.Color.accent : Commons.Color.muted
                 font.pixelSize: Dimensions.windowTile.groupCounterIconSize
                 font.family: Style.font.resolvedFamily || Style.font.family
                 anchors.verticalCenter: parent.verticalCenter
@@ -273,7 +274,7 @@ Rectangle {
             Text {
                 textFormat: Text.PlainText
                 text: root.winData ? root.winData.groupLength : ""
-                color: root.isSelected ? Color.accent : Color.muted
+                color: root.isSelected ? Commons.Color.accent : Commons.Color.muted
                 font.pixelSize: Dimensions.windowTile.groupCounterFontSize
                 font.bold: true
                 font.family: Style.font.resolvedFamily || Style.font.family

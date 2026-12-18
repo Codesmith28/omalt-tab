@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "components"
 import "js/Config.js" as Config
@@ -41,9 +42,9 @@ Item {
     readonly property var appLibrary: root.shell ? root.shell.appLibrary : null
 
     // Omarchy Theme Integration
-    property color background: Color.menu.background
-    property color scrim: Color.menu.scrim
-    readonly property var borderSpec: Border.surfaceSpec("menu", "border", Color.menu.border, Math.max(1, Style.space(2)))
+    property color background: Commons.Color.menu.background
+    property color scrim: Commons.Color.menu.scrim
+    readonly property var borderSpec: Border.surfaceSpec("menu", "border", Commons.Color.menu.border, Math.max(1, Style.space(2)))
     readonly property int cornerRadius: Style.cornerRadius
 
     // Sync icon cache with system desktop entries and app library
