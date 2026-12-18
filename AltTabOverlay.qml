@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "components"
 import "js/Config.js" as Config
@@ -25,7 +26,10 @@ Item {
         printErrors: false
     }
 
-    readonly property bool hasDevFile: devFlagFile.loaded && devFlagFile.text().trim() !== "0" && devFlagFile.text().trim() !== "false"
+    readonly property bool hasDevFile: {
+        var txt = devFlagFile.text().trim();
+        return txt !== "" && txt !== "0" && txt !== "false";
+    }
     readonly property bool devMode: hasDevFile || Config.devMode || Quickshell.env("OMALT_TAB_DEV") === "1"
 
     function logDebug(msg) {
@@ -41,9 +45,9 @@ Item {
     readonly property var appLibrary: root.shell ? root.shell.appLibrary : null
 
     // Omarchy Theme Integration
-    property color background: Color.menu.background
-    property color scrim: Color.menu.scrim
-    readonly property var borderSpec: Border.surfaceSpec("menu", "border", Color.menu.border, Math.max(1, Style.space(2)))
+    property color background: Commons.Color.menu.background
+    property color scrim: Commons.Color.menu.scrim
+    readonly property var borderSpec: Border.surfaceSpec("menu", "border", Commons.Color.menu.border, Math.max(1, Style.space(2)))
     readonly property int cornerRadius: Style.cornerRadius
 
     // Sync icon cache with system desktop entries and app library
@@ -107,7 +111,6 @@ Item {
     }
 
     readonly property bool hasBindingsHook: {
-        if (!hyprBindingsFile.loaded) return false;
         var txt = hyprBindingsFile.text();
         return txt.indexOf("io.github.codesmith28.omalt-tab") !== -1 ||
                txt.indexOf("omalt-tab") !== -1 ||
@@ -261,8 +264,10 @@ Item {
         id: setupNotifier
         command: [
             "sh", "-c",
-            "flag=\"${XDG_RUNTIME_DIR:-/run/user/$UID}/omalt-tab-setup-notified\"; " +
+            "state_dir=\"${XDG_STATE_HOME:-$HOME/.local/state}/omalt-tab\"; " +
+            "flag=\"$state_dir/setup-notified\"; " +
             "if [ ! -f \"$flag\" ]; then " +
+            "  mkdir -p \"$state_dir\" 2>/dev/null || true; " +
             "  touch \"$flag\" 2>/dev/null || true; " +
             "  plugin_dir=\"$1\"; " +
             "  if command -v notify-send >/dev/null 2>&1; then " +

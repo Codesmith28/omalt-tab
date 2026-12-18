@@ -10,6 +10,8 @@ HYPR_BINDINGS="${HOME}/.config/hypr/bindings.lua"
 UID_NUM="$(id -u)"
 SOCKET="/run/user/${UID_NUM}/omalt-tab.sock"
 NOTIFY_FLAG="${XDG_RUNTIME_DIR:-/run/user/${UID_NUM}}/omalt-tab-setup-notified"
+STATE_DIR="${XDG_STATE_HOME:-${HOME}/.local/state}/omalt-tab"
+STATE_NOTIFY_FLAG="${STATE_DIR}/setup-notified"
 
 # 1. Clean integration artifacts and Hyprland bindings FIRST (while scripts are still present)
 echo "--> Cleaning integration artifacts..."
@@ -20,7 +22,8 @@ if [ -f "${HYPR_BINDINGS}" ] && [ -f "${SCRIPT_DIR}/clean-bindings.py" ]; then
   python3 "${SCRIPT_DIR}/clean-bindings.py" "${HYPR_BINDINGS}" || true
 fi
 
-rm -f "${SOCKET}" "${NOTIFY_FLAG}"
+rm -f "${SOCKET}" "${NOTIFY_FLAG}" "${STATE_NOTIFY_FLAG}"
+rmdir "${STATE_DIR}" 2>/dev/null || true
 
 # 2. Reload shell and Hyprland bindings before deleting files
 echo "--> Reloading shell and Hyprland..."

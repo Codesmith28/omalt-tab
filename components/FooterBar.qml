@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "../js/Icons.js" as Icons
 import "../js/Dimensions.js" as Dimensions
@@ -16,9 +17,9 @@ Rectangle {
     implicitHeight: Dimensions.footer.height
     implicitWidth: Dimensions.footer.minWidth
     radius: Dimensions.footer.radius
-    color: Util.alpha(Color.background, 0.75)
+    color: Util.alpha(Commons.Color.background, 0.75)
     border.width: 1
-    border.color: Util.alpha(Color.foreground, 0.15)
+    border.color: Util.alpha(Commons.Color.foreground, 0.15)
 
     Item {
         anchors.fill: parent
@@ -52,14 +53,14 @@ Rectangle {
                 anchors.fill: parent
                 visible: Boolean(root.selectedClientData && root.selectedClientData.isWorkspace)
                 radius: Dimensions.footer.workspaceIconRadius
-                color: Util.alpha(Color.accent, 0.15)
+                color: Util.alpha(Commons.Color.accent, 0.15)
                 border.width: 1
-                border.color: Util.alpha(Color.accent, 0.3)
+                border.color: Util.alpha(Commons.Color.accent, 0.3)
 
                 Text {
                     anchors.centerIn: parent
                     text: "󰨇"
-                    color: Color.accent
+                    color: Commons.Color.accent
                     font.pixelSize: Dimensions.footer.workspaceIconFontSize
                     font.family: Style.font.resolvedFamily || Style.font.family
                 }
@@ -76,7 +77,7 @@ Rectangle {
 
             Text {
                 text: root.devMode ? "Press Enter to switch" : "Release Alt to switch"
-                color: root.devMode ? Color.accent : Color.muted
+                color: root.devMode ? Commons.Color.accent : Commons.Color.muted
                 font.family: Style.font.resolvedFamily || Style.font.family
                 font.pixelSize: Dimensions.footer.statusFontSize
                 font.bold: root.devMode
@@ -86,13 +87,13 @@ Rectangle {
             Rectangle {
                 width: 1
                 height: Dimensions.footer.statusDividerHeight
-                color: Util.alpha(Color.foreground, 0.18)
+                color: Util.alpha(Commons.Color.foreground, 0.18)
                 anchors.verticalCenter: parent.verticalCenter
             }
 
             Text {
                 text: "Esc: Cancel"
-                color: Color.muted
+                color: Commons.Color.muted
                 font.family: Style.font.resolvedFamily || Style.font.family
                 font.pixelSize: Dimensions.footer.statusFontSize
             }
@@ -115,7 +116,7 @@ Rectangle {
                 width: parent.width
                 textFormat: Text.PlainText
                 text: Utils.safeTitle(root.selectedClientData, "No window selected")
-                color: Color.foreground
+                color: Commons.Color.foreground
                 font.family: Style.font.resolvedFamily || Style.font.family
                 font.pixelSize: Dimensions.footer.titleFontSize
                 font.bold: true
@@ -131,16 +132,16 @@ Rectangle {
                     height: Dimensions.footer.badgeHeight
                     width: txtWs.implicitWidth + Dimensions.footer.badgePadding
                     radius: Dimensions.footer.badgeRadius
-                    color: Util.alpha(Color.accent, 0.12)
+                    color: Util.alpha(Commons.Color.accent, 0.12)
                     border.width: 1
-                    border.color: Util.alpha(Color.accent, 0.35)
+                    border.color: Util.alpha(Commons.Color.accent, 0.35)
 
                     Text {
                         id: txtWs
                         anchors.centerIn: parent
                         textFormat: Text.PlainText
                         text: Utils.safeWorkspaceLabel(root.selectedClientData)
-                        color: Color.accent
+                        color: Commons.Color.accent
                         font.bold: true
                         font.family: Style.font.resolvedFamily || Style.font.family
                         font.pixelSize: Dimensions.footer.badgeFontSize
@@ -152,9 +153,9 @@ Rectangle {
                     height: Dimensions.footer.badgeHeight
                     width: txtIdx.implicitWidth + Dimensions.footer.badgePadding
                     radius: Dimensions.footer.badgeRadius
-                    color: Util.alpha(Color.foreground, 0.08)
+                    color: Util.alpha(Commons.Color.foreground, 0.08)
                     border.width: 1
-                    border.color: Util.alpha(Color.foreground, 0.2)
+                    border.color: Util.alpha(Commons.Color.foreground, 0.2)
                     visible: Boolean(root.selectedClientData && !root.selectedClientData.isWorkspace)
 
                     Text {
@@ -162,7 +163,7 @@ Rectangle {
                         anchors.centerIn: parent
                         textFormat: Text.PlainText
                         text: "#" + ((root.selectedClientData && root.selectedClientData.wsIndex) || "1")
-                        color: Color.foreground
+                        color: Commons.Color.foreground
                         font.family: Style.font.resolvedFamily || Style.font.family
                         font.pixelSize: Dimensions.footer.badgeFontSize
                     }
@@ -173,9 +174,9 @@ Rectangle {
                     height: Dimensions.footer.badgeHeight
                     width: rowGroupBadge.implicitWidth + Dimensions.footer.badgePadding
                     radius: Dimensions.footer.badgeRadius
-                    color: Util.alpha(Color.accent, 0.15)
+                    color: Util.alpha(Commons.Color.accent, 0.15)
                     border.width: 1
-                    border.color: Util.alpha(Color.accent, 0.4)
+                    border.color: Util.alpha(Commons.Color.accent, 0.4)
                     visible: Boolean(root.selectedClientData && !root.selectedClientData.isWorkspace && root.selectedClientData.isGrouped)
 
                     Row {
@@ -185,7 +186,7 @@ Rectangle {
 
                         Text {
                             text: "󰓩"
-                            color: Color.accent
+                            color: Commons.Color.accent
                             font.pixelSize: Dimensions.footer.groupBadgeIconSize
                             font.family: Style.font.resolvedFamily || Style.font.family
                             anchors.verticalCenter: parent.verticalCenter
@@ -199,7 +200,7 @@ Rectangle {
                                 var len = root.selectedClientData.groupLength || 2;
                                 return "Tab " + idx + " of " + len;
                             }
-                            color: Color.accent
+                            color: Commons.Color.accent
                             font.bold: true
                             font.family: Style.font.resolvedFamily || Style.font.family
                             font.pixelSize: Dimensions.footer.groupBadgeFontSize
