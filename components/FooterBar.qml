@@ -12,6 +12,7 @@ Rectangle {
 
     property var selectedClientData: null
     property var appLibrary: null
+    property int iconRevision: 0
     property bool devMode: false
 
     implicitHeight: Dimensions.footer.height
@@ -39,7 +40,7 @@ Rectangle {
                 id: appIcon
                 anchors.fill: parent
                 visible: root.selectedClientData && !root.selectedClientData.isWorkspace
-                source: (root.selectedClientData && !root.selectedClientData.isWorkspace)
+                source: (root.iconRevision >= 0 && root.selectedClientData && !root.selectedClientData.isWorkspace)
                     ? Icons.resolveIcon(Quickshell, DesktopEntries, root.selectedClientData.clientClass, root.selectedClientData.initialClass, root.appLibrary, root.selectedClientData.title, root.selectedClientData.initialTitle)
                     : ""
                 sourceSize.width: Dimensions.footer.appIconSourceSize

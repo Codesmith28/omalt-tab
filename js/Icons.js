@@ -324,7 +324,16 @@ function resolveIcon(quickshell, desktopEntries, clientClass, initialClass, shel
             if (!isValidIconCandidate(name)) return "";
         }
 
-        // 1. AppLibrary iconIndex directly (instant lookup for disk paths in ~/.local/share/icons etc.)
+        // 1. AppLibrary iconSource FIRST so Omarchy's active icon pack (e.g. papercraft, arcade)
+        //    and its ?theme=<revision> cache-buster take precedence over Qt's cached theme lookup.
+        //    PluginAppLibraryApi exposes iconSource() but not iconIndex directly.
+        //    Guard via isSafeIconSource(..., false) rejects the fallback application-x-executable on miss.
+        if (shellAppLib && typeof shellAppLib.iconSource === "function") {
+            var r = shellAppLib.iconSource(name);
+            if (r && r.length > 0 && isSafeIconSource(r, false)) return r;
+        }
+
+        // 2. AppLibrary iconIndex directly (fallback if host provides iconIndex without iconSource)
         if (shellAppLib && shellAppLib.iconIndex && shellAppLib.iconIndex[name]) {
             var direct = shellAppLib.iconIndex[name];
             if (direct && typeof direct === "string") {
@@ -333,15 +342,9 @@ function resolveIcon(quickshell, desktopEntries, clientClass, initialClass, shel
             }
         }
 
-        // 2. Quickshell native theme lookup
+        // 3. Quickshell native theme lookup fallback
         if (typeof quickshell.iconPath === "function") {
             var r = quickshell.iconPath(name, true);
-            if (r && r.length > 0 && isSafeIconSource(r, false)) return r;
-        }
-
-        // 3. AppLibrary iconSource (with guard against returning fallback application-x-executable on miss)
-        if (shellAppLib && typeof shellAppLib.iconSource === "function") {
-            var r = shellAppLib.iconSource(name);
             if (r && r.length > 0 && isSafeIconSource(r, false)) return r;
         }
 

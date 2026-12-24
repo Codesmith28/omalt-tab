@@ -43,6 +43,162 @@ Item {
     property var shell: null
     property var manifest: null
     readonly property var appLibrary: root.shell ? root.shell.appLibrary : null
+    // Note: Omarchy only injects shell.appLibrary into "menu" plugins (shell.qml),
+    // so overlay plugins receive null. localIconLibrary mirrors AppLibrary's XDG
+    // icon index so omalt-tab always resolves the active icon pack (papercraft,
+    // arcade, or original) identically to Omarchy's menu and dock.
+    readonly property var effectiveAppLibrary: root.appLibrary || localIconLibrary
+
+    readonly property string homeDir: Quickshell.env("HOME") || ""
+    readonly property string userIconsPath: (Quickshell.env("XDG_DATA_HOME") || (root.homeDir + "/.local/share")) + "/icons/"
+
+    // Reactive counter bumped when icon packs/themes or app entries change
+    // so all Image.source bindings re-evaluate and pick up updated icon URLs.
+    property int iconRevision: 0
+    property var pendingLocalIconIndex: ({})
+    property bool localIconRescanQueued: false
+    property string lastDrawRevision: ""
+    property string lastLinksRevision: ""
+    property bool iconsRevisionInitialized: false
+
+    function invalidateIcons() {
+        Icons.clearIconCache();
+        root.iconRevision++;
+    }
+
+    function syncIconRevision() {
+        var raw = String(iconsRevisionFile.text() || "").trim();
+        var parts = raw ? raw.split(/\s+/) : [];
+        var drawRev = parts.length >= 1 ? parts[0] : "";
+        var linksRev = parts.length >= 2 ? parts[1] : "";
+
+        // Ignore empty reads caused by truncation during in-place '>' writes
+        if (!drawRev && root.iconsRevisionInitialized) return;
+
+        if (!root.iconsRevisionInitialized) {
+            root.iconsRevisionInitialized = true;
+            root.lastDrawRevision = drawRev;
+            root.lastLinksRevision = linksRev;
+            root.refreshLocalIcons();
+            return;
+        }
+
+        var drawChanged = drawRev !== "" && drawRev !== root.lastDrawRevision;
+        var linksChanged = linksRev !== "" && linksRev !== root.lastLinksRevision;
+        if (!drawChanged && !linksChanged) return;
+
+        if (drawChanged) root.lastDrawRevision = drawRev;
+        root.invalidateIcons();
+
+        if (root.appLibrary) {
+            // AppLibrary rescans iconIndex asynchronously on icons.revision changes;
+            // re-invalidate briefly after so newly linked/unlinked pack icons are picked up.
+            iconRefreshTimer.restart();
+        } else if (linksRev === "" || linksChanged || Object.keys(localIconLibrary.iconIndex).length === 0) {
+            root.lastLinksRevision = linksRev;
+            root.refreshLocalIcons();
+        }
+    }
+
+    function iconIndexScanCommand() {
+        // Mirrors AppLibrary.qml's scan order so user icon packs (linked into
+        // ~/.local/share/icons/hicolor/scalable/apps) take precedence over
+        // packaged system icons, preferring SVGs and larger PNGs.
+        return [
+            'dirs=("$HOME/.icons" "${XDG_DATA_HOME:-$HOME/.local/share}/icons");',
+            'IFS=":" read -ra xdg_dirs <<< "${XDG_DATA_DIRS:-/usr/local/share:/usr/share}";',
+            'for d in "${xdg_dirs[@]}"; do [[ -n $d ]] && dirs+=("$d/icons"); done;',
+            '{',
+            '  for base in "${dirs[@]}"; do',
+            '    [[ -d $base ]] && find "$base" \\( \\( -path "*/apps/*" -o -path "*/devices/*" \\) \\( -name "*.svg" -o -name "*.png" \\) -o \\( -path "*/mimetypes/*" -name "application-x-executable.png" \\) \\) 2>/dev/null;',
+            '    echo;',
+            '  done;',
+            '  find /usr/share/pixmaps -maxdepth 1 \\( -name "*.svg" -o -name "*.png" \\) 2>/dev/null;',
+            '} | awk \'',
+            '!length { dir++; next }',
+            '{',
+            '  name = $0; sub(/^.*\\//, "", name); sub(/\\.[^.]+$/, "", name);',
+            '  if (!length(name)) next;',
+            '  is_png = !/\\.svg$/;',
+            '  tier = ($0 ~ /\\/(Adwaita|AdwaitaLegacy|hicolor)\\//) ? 0 : ($0 ~ /\\/HighContrast\\//) ? 2 : 1;',
+            '  sz = is_png && match($0, /\\/[0-9]+x[0-9]+[@\\/]/) ? substr($0, RSTART + 1) + 0 : 0;',
+            '  if (!(name in best)) {',
+            '    order[++count] = name;',
+            '    best[name] = $0; best_png[name] = is_png; best_dir[name] = dir; best_tier[name] = tier; best_sz[name] = sz;',
+            '  } else if (!is_png) {',
+            '    if (best_png[name] || (dir == best_dir[name] && tier < best_tier[name])) { best[name] = $0; best_png[name] = 0; best_dir[name] = dir; best_tier[name] = tier; best_sz[name] = 0 }',
+            '  } else if (best_png[name] && (dir < best_dir[name] || (dir == best_dir[name] && (tier < best_tier[name] || (tier == best_tier[name] && sz > best_sz[name]))))) {',
+            '    best[name] = $0; best_dir[name] = dir; best_tier[name] = tier; best_sz[name] = sz;',
+            '  }',
+            '}',
+            'END {',
+            '  for (i = 1; i <= count; i++) if (!best_png[order[i]]) print best[order[i]];',
+            '  for (i = 1; i <= count; i++) if (best_png[order[i]]) print best[order[i]];',
+            '}\''
+        ].join(' ');
+    }
+
+    function indexLocalIconLine(path) {
+        var value = String(path || "").trim();
+        if (value.length === 0) return;
+        var slash = value.lastIndexOf("/");
+        var file = slash >= 0 ? value.slice(slash + 1) : value;
+        var dot = file.lastIndexOf(".");
+        var name = dot > 0 ? file.slice(0, dot) : file;
+        if (name.length > 0 && root.pendingLocalIconIndex[name] === undefined) {
+            root.pendingLocalIconIndex[name] = value;
+        }
+    }
+
+    function refreshLocalIcons() {
+        if (root.appLibrary) return;
+        if (localIconScan.running) root.localIconRescanQueued = true;
+        else localIconScan.running = true;
+    }
+
+    QtObject {
+        id: localIconLibrary
+        property var iconIndex: ({})
+
+        function iconSource(icon) {
+            var name = String(icon || "");
+            if (!name) return "";
+            var path = iconIndex && Object.prototype.hasOwnProperty.call(iconIndex, name) ? iconIndex[name] : "";
+            if (!path) return "";
+            var url = (typeof Util !== "undefined" && typeof Util.fileUrl === "function") ? Util.fileUrl(path) : ("file://" + path);
+            if (path.indexOf(root.userIconsPath) === 0) {
+                var rev = root.lastDrawRevision || String(root.iconRevision);
+                return url + "?theme=" + rev;
+            }
+            return url;
+        }
+    }
+
+    Process {
+        id: localIconScan
+        command: ["bash", "-c", root.iconIndexScanCommand()]
+        stdout: SplitParser {
+            onRead: function(line) {
+                root.indexLocalIconLine(line);
+            }
+        }
+        onStarted: root.pendingLocalIconIndex = ({})
+        onExited: {
+            localIconLibrary.iconIndex = root.pendingLocalIconIndex;
+            root.invalidateIcons();
+            if (root.localIconRescanQueued) {
+                root.localIconRescanQueued = false;
+                running = true;
+            }
+        }
+    }
+
+    Timer {
+        id: localIconDebounce
+        interval: 750
+        repeat: false
+        onTriggered: root.refreshLocalIcons()
+    }
 
     // Omarchy Theme Integration
     property color background: Commons.Color.menu.background
@@ -50,20 +206,49 @@ Item {
     readonly property var borderSpec: Border.surfaceSpec("menu", "border", Commons.Color.menu.border, Math.max(1, Style.space(2)))
     readonly property int cornerRadius: Style.cornerRadius
 
+    // Watch Omarchy's active icon revision file (updated by omarchy-theme-set-icons
+    // whenever switching between original, arcade, papercraft, or themes).
+    FileView {
+        id: iconsRevisionFile
+        path: root.homeDir + "/.local/state/omarchy/current/icons.revision"
+        watchChanges: true
+        blockLoading: true
+        preload: true
+        printErrors: false
+        onFileChanged: {
+            reload();
+            root.syncIconRevision();
+        }
+        onLoadFailed: {
+            root.iconsRevisionInitialized = true;
+            root.refreshLocalIcons();
+        }
+        onLoaded: root.syncIconRevision()
+    }
+
+    Timer {
+        id: iconRefreshTimer
+        interval: 600
+        repeat: false
+        onTriggered: root.invalidateIcons()
+    }
+
     // Sync icon cache with system desktop entries and app library
     Connections {
         target: DesktopEntries.applications
         function onValuesChanged() {
-            Icons.clearIconCache();
+            root.invalidateIcons();
+            if (!root.appLibrary) localIconDebounce.restart();
         }
     }
     Connections {
         target: root.appLibrary
+        ignoreUnknownSignals: true
         function onAppsChanged() {
-            Icons.clearIconCache();
+            root.invalidateIcons();
         }
         function onIconIndexChanged() {
-            Icons.clearIconCache();
+            root.invalidateIcons();
         }
     }
 
@@ -119,6 +304,9 @@ Item {
 
     Component.onCompleted: {
         snapshotFetcher.running = true;
+        if (!root.appLibrary) {
+            root.refreshLocalIcons();
+        }
         if (!root.hasBindingsHook) {
             setupNotifier.running = true;
         }
@@ -410,6 +598,8 @@ Item {
 
     function openWithOffset(offset) {
         root.logDebug("Opening switcher with offset: " + offset);
+        iconsRevisionFile.reload();
+        root.syncIconRevision();
         root.pendingCommit = false;
         root.pendingOffset = offset;
         root.selectedWorkspaceId = -1;
@@ -924,7 +1114,8 @@ Item {
                                             selectedWorkspaceId: root.selectedWorkspaceId
                                             cardWidth: container.dynamicCardWidth
                                             cardHeight: container.dynamicCardHeight
-                                            appLibrary: root.appLibrary
+                                            appLibrary: root.effectiveAppLibrary
+                                            iconRevision: root.iconRevision
                                             devMode: root.devMode
                                             onWindowClicked: addr => {
                                                 root.selectAddress(addr);
@@ -959,7 +1150,8 @@ Item {
                                             selectedWorkspaceId: root.selectedWorkspaceId
                                             cardWidth: container.dynamicCardWidth
                                             cardHeight: container.dynamicCardHeight
-                                            appLibrary: root.appLibrary
+                                            appLibrary: root.effectiveAppLibrary
+                                            iconRevision: root.iconRevision
                                             devMode: root.devMode
                                             onWindowClicked: addr => {
                                                 root.selectAddress(addr);
@@ -981,7 +1173,8 @@ Item {
                     id: footerBar
                     width: parent.width
                     selectedClientData: root.selectedClientData
-                    appLibrary: root.appLibrary
+                    appLibrary: root.effectiveAppLibrary
+                    iconRevision: root.iconRevision
                     devMode: root.devMode
                 }
             }

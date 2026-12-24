@@ -12,6 +12,7 @@ Rectangle {
     property var winData: null
     property string selectedAddress: ""
     property var appLibrary: null
+    property int iconRevision: 0
     signal clicked(string address)
 
     readonly property bool isSelected: winData && winData.address && winData.address === selectedAddress
@@ -233,7 +234,9 @@ Rectangle {
                             width: Dimensions.windowTile.tabPillIconSize
                             height: width
                             anchors.verticalCenter: parent.verticalCenter
-                            source: Icons.resolveIcon(Quickshell, DesktopEntries, tabPill.modelData.clientClass, tabPill.modelData.initialClass, root.appLibrary, tabPill.modelData.title, tabPill.modelData.initialTitle)
+                            source: root.iconRevision >= 0
+                                ? Icons.resolveIcon(Quickshell, DesktopEntries, tabPill.modelData.clientClass, tabPill.modelData.initialClass, root.appLibrary, tabPill.modelData.title, tabPill.modelData.initialTitle)
+                                : ""
                             sourceSize.width: 48
                             sourceSize.height: 48
                             fillMode: Image.PreserveAspectFit
@@ -294,7 +297,7 @@ Rectangle {
         Image {
             id: appIcon
             anchors.fill: parent
-            source: root.winData ? Icons.resolveIcon(Quickshell, DesktopEntries, root.winData.clientClass, root.winData.initialClass, root.appLibrary, root.winData.title, root.winData.initialTitle) : ""
+            source: (root.iconRevision >= 0 && root.winData) ? Icons.resolveIcon(Quickshell, DesktopEntries, root.winData.clientClass, root.winData.initialClass, root.appLibrary, root.winData.title, root.winData.initialTitle) : ""
             sourceSize.width: Dimensions.windowTile.appIconSourceSize
             sourceSize.height: Dimensions.windowTile.appIconSourceSize
             fillMode: Image.PreserveAspectFit

@@ -13,6 +13,7 @@ Rectangle {
     property int cardWidth: 280
     property int cardHeight: 220
     property var appLibrary: null
+    property int iconRevision: 0
     property bool devMode: false
 
     signal windowClicked(string address)
@@ -200,6 +201,7 @@ Rectangle {
                         winData: modelData
                         selectedAddress: root.selectedAddress
                         appLibrary: root.appLibrary
+                        iconRevision: root.iconRevision
                         onClicked: addr => root.windowClicked(addr)
                     }
                 }

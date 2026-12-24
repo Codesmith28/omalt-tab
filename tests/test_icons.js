@@ -240,6 +240,78 @@ function run() {
 
     console.log("  ✓ Security check: Icons.js blocks arbitrary file paths, URI schemes, and PNG decompression bombs from untrusted window metadata");
   }
+
+  // Test: Icons.js follows Omarchy icon packs (original, arcade, papercraft) via AppLibrary.iconSource()
+  {
+    let activePack = "arcade";
+    let themeRevision = 1;
+
+    // Simulates Quickshell.iconPath returning the packaged original icon
+    const mockQuickshell = {
+      iconPath: function(name) {
+        if (name === "ghostty") return "/usr/share/icons/hicolor/scalable/apps/ghostty.svg";
+        if (name === "application-x-executable") return "image://icon/application-x-executable";
+        return "";
+      }
+    };
+
+    // Simulates Omarchy PluginAppLibraryApi (exposes iconSource, NOT iconIndex)
+    const pluginAppLib = {
+      iconSource: function(name) {
+        if (name === "ghostty") {
+          if (activePack === "original") {
+            return "/usr/share/icons/hicolor/scalable/apps/ghostty.svg";
+          }
+          return "file:///home/user/.local/share/icons/hicolor/scalable/apps/ghostty.svg?theme=" + themeRevision;
+        }
+        return "image://icon/application-x-executable";
+      }
+    };
+
+    const emptyDesktopEntries = {
+      byId: () => null,
+      heuristicLookup: () => null,
+      applications: { values: [] }
+    };
+
+    // 1. Arcade pack wins over Quickshell's original /usr/share/icons fallback
+    icons.clearIconCache();
+    assert.strictEqual(
+      icons.isSafeIconSource("file:///home/user/.local/share/icons/hicolor/scalable/apps/ghostty.svg?theme=1", false),
+      true,
+      "Trusted user icon URL with ?theme= revision must pass isSafeIconSource"
+    );
+    const arcadeRes = icons.resolveIcon(mockQuickshell, emptyDesktopEntries, "com.mitchellh.ghostty", "com.mitchellh.ghostty", pluginAppLib);
+    assert.strictEqual(
+      arcadeRes,
+      "file:///home/user/.local/share/icons/hicolor/scalable/apps/ghostty.svg?theme=1",
+      "Should prefer AppLibrary.iconSource() over Quickshell.iconPath() for active icon pack"
+    );
+
+    // 2. Switching to papercraft updates revision and resolves new URL after cache invalidation
+    activePack = "papercraft";
+    themeRevision = 2;
+    icons.clearIconCache();
+    const papercraftRes = icons.resolveIcon(mockQuickshell, emptyDesktopEntries, "com.mitchellh.ghostty", "com.mitchellh.ghostty", pluginAppLib);
+    assert.strictEqual(
+      papercraftRes,
+      "file:///home/user/.local/share/icons/hicolor/scalable/apps/ghostty.svg?theme=2",
+      "Should resolve updated ?theme= revision after cache clear"
+    );
+
+    // 3. Switching back to original resolves packaged icon
+    activePack = "original";
+    themeRevision = 3;
+    icons.clearIconCache();
+    const originalRes = icons.resolveIcon(mockQuickshell, emptyDesktopEntries, "com.mitchellh.ghostty", "com.mitchellh.ghostty", pluginAppLib);
+    assert.strictEqual(
+      originalRes,
+      "/usr/share/icons/hicolor/scalable/apps/ghostty.svg",
+      "Should resolve original packaged icon when icon pack is set to original"
+    );
+
+    console.log("  ✓ Icons.js follows Omarchy icon packs (original, arcade, papercraft) via AppLibrary.iconSource()");
+  }
 }
 
 if (require.main === module) {
