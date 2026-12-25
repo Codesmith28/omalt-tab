@@ -57,7 +57,7 @@ Rectangle {
     height: winData ? Math.max(Dimensions.windowTile.minHeight, Math.min(parent.height - y, Math.round(winData.normH * parent.height))) : Dimensions.windowTile.minHeight
 
     radius: Dimensions.windowTile.radius
-    color: isSelected ? Util.alpha(Commons.Color.accent, 0.22) : (mouseArea.containsMouse ? Util.alpha(Commons.Color.foreground, 0.10) : Util.alpha(Commons.Color.foreground, 0.05))
+    color: isSelected ? Util.alpha(Commons.Color.accent, 0.22) : (mouseArea.containsMouse ? Util.alpha(Commons.Color.foreground, 0.10) : Util.alpha(Commons.Color.foreground, winData && winData.onScreen ? 0.12 : 0.05))
     border.width: isSelected ? Dimensions.windowTile.borderWidthSelected : Dimensions.windowTile.borderWidthNormal
     border.color: isSelected ? Commons.Color.accent : (mouseArea.containsMouse ? Util.alpha(Commons.Color.accent, 0.5) : Util.alpha(Commons.Color.foreground, 0.15))
 
@@ -287,7 +287,12 @@ Rectangle {
     // Center Content: Native System App Icon (as in app menu)
     Item {
         anchors.centerIn: parent
-        anchors.verticalCenterOffset: root.showTabBar ? Math.round(tabBar.height / 2) : 0
+        // On small tiles, slide down as far as needed (and possible) to clear the index badge
+        readonly property real badgeEdge: indexBadge.badgeBaseSize + Dimensions.windowTile.indexBadgeMargin + 2
+        readonly property real slack: (root.height - height) / 2
+        anchors.verticalCenterOffset: root.showTabBar
+            ? Math.round(tabBar.height / 2)
+            : ((root.width - width) / 2 < badgeEdge ? Math.round(Math.max(0, Math.min(badgeEdge - slack, slack - 4))) : 0)
         width: Math.min(Dimensions.windowTile.appIconSize, Math.min(root.width - 16, root.showTabBar ? (root.height - tabBar.height - 8) : (root.height - 12)))
         height: width
 
