@@ -41,6 +41,8 @@ Most Linux Wayland task switchers either blindly iterate windows in an unstructu
   Every window within each workspace card renders a distinct numbered badge styled to match your active Omarchy theme. Hit `1`–`9` to immediately jump focus to that exact window without navigating.
 - 🗂 **Miniature Desktop Spatial Previews**:
   Workspaces render miniature cards matching your display's true aspect ratio (16:9, 16:10, ultrawide). Window outlines reflect their genuine screen positions and sizes, with compensation for reserved top bars.
+- 🪟 **Layout-Aware Previews**:
+  Every window is visible at a glance in every layout. Dwindle and master are drawn as they are (or as an even grid once tiles get too small to read), long scrolling strips fold into rows with the on-screen columns tinted, monocle windows show as tabs, and floating windows are tiled by their real position so they never cover each other or the tiles.
 - 🖥 **Multi-Monitor Intelligent Placement**:
   Automatically resolves the currently active monitor and attaches the switcher overlay directly to that screen, normalizing window coordinates per monitor bounds.
 - 🔒 **Hardened Security & Text Sanitization (`js/Utils.js`)**:
