@@ -21,6 +21,26 @@ function centerCy(win) {
 }
 
 /**
+ * True when one window is directly above or below the other, so up/down prefers it over
+ * a nearer window off to the side.
+ */
+function sharesColumn(a, b) {
+    return Math.min(a.normX + a.normW, b.normX + b.normW) - Math.max(a.normX, b.normX) > 0.01;
+}
+
+/**
+ * At the end of a row on a folded workspace, continues on the next row (or the
+ * previous one for step -1), as when reading text. Windows are listed in reading order.
+ */
+function wrapRow(ws, curWin, step) {
+    if (!ws.wraps) return null;
+    for (var i = ws.windows.indexOf(curWin) + step; i >= 0 && i < ws.windows.length; i += step) {
+        if ((ws.windows[i].normX - curWin.normX) * step < -0.01) return ws.windows[i];
+    }
+    return null;
+}
+
+/**
  * Finds target for 2D spatial navigation (up, down, left, right).
  * Supports moving between windows and empty workspaces.
  * Returns: { address: string|null, wsId: number, isWorkspace: boolean }
@@ -125,7 +145,7 @@ function isSameGroup(winA, winB) {
             if (isSameGroup(cand, curWin)) continue;
             var dy = centerCy(cand) - curCy;
             if (dy > 0.05) {
-                var score = dy * 2 + Math.abs(centerCx(cand) - curCx);
+                var score = dy * 2 + Math.abs(centerCx(cand) - curCx) + (sharesColumn(cand, curWin) ? 0 : 1);
                 if (score < bestDownScore) {
                     bestDownScore = score;
                     bestDown = cand;
@@ -180,7 +200,7 @@ function isSameGroup(winA, winB) {
             if (isSameGroup(cand, curWin)) continue;
             var dy = curCy - centerCy(cand);
             if (dy > 0.05) {
-                var score = dy * 2 + Math.abs(centerCx(cand) - curCx);
+                var score = dy * 2 + Math.abs(centerCx(cand) - curCx) + (sharesColumn(cand, curWin) ? 0 : 1);
                 if (score < bestUpScore) {
                     bestUpScore = score;
                     bestUp = cand;
@@ -252,6 +272,7 @@ function isSameGroup(winA, winB) {
                 }
             }
         }
+        if (!bestRight) bestRight = wrapRow(currentWs, curWin, 1);
         if (bestRight) {
             var rightAddr = (bestRight.isGrouped && bestRight.groupMembers && bestRight.groupMembers.length > 0)
                 ? bestRight.groupMembers[0].address
@@ -306,6 +327,7 @@ function isSameGroup(winA, winB) {
                 }
             }
         }
+        if (!bestLeft) bestLeft = wrapRow(currentWs, curWin, -1);
         if (bestLeft) {
             var leftAddr = (bestLeft.isGrouped && bestLeft.groupMembers && bestLeft.groupMembers.length > 0)
                 ? bestLeft.groupMembers[bestLeft.groupMembers.length - 1].address
