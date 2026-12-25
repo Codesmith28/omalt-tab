@@ -482,6 +482,171 @@ function run() {
 
     console.log("  ✓ Monitor scale handling (scale != 1.0) and logical coordinate normalization verified");
   }
+
+  // Test 22: all-layout support, using rects from a real Hyprland capture (1514x918)
+  {
+    const nav = loadModule("js/Navigation.js");
+    const EPS = 1e-6;
+    const win = (i, x, y, w, h, extra) => Object.assign({
+      address: `0x${i}`, mapped: true, workspace: { id: 1 }, at: [x, y], size: [w, h],
+      title: `w${i}`, class: "qml", grouped: [], focusHistoryID: i,
+    }, extra);
+    const float = (i, x, y, w, h, extra) => win(i, x, y, w, h, Object.assign({ floating: true }, extra));
+    const same = (a, b) => ["normX", "normY", "normW", "normH"].every((k) => Math.abs(a[k] - b[k]) < EPS);
+    const parse = (clients, monitor) => {
+      const ws = wm.parseSnapshot({
+        clients,
+        workspaces: [{ id: 1 }],
+        monitors: [Object.assign({ id: 0, name: "W", width: 1514, height: 918, x: 0, y: 0, focused: true }, monitor)],
+      }, ["a"]).workspaces[0];
+      assert.strictEqual(ws.windows.length, clients.length);
+      ws.windows.forEach((a, i) => {
+        assert.strictEqual(a.wsIndex, i + 1);
+        assert(a.normX >= -EPS && a.normY >= -EPS && a.normX + a.normW <= 1 + EPS && a.normY + a.normH <= 1 + EPS, `${a.title} inside the card`);
+        assert(a.normW >= 0.05 - EPS && a.normH >= 0.05 - EPS, `${a.title} is large enough to see`);
+        ws.windows.slice(i + 1).forEach((b) => {
+          if (same(a, b) && a.groupMembers.some((m) => m.address === b.address)) return;
+          const dx = Math.min(a.normX + a.normW, b.normX + b.normW) - Math.max(a.normX, b.normX);
+          const dy = Math.min(a.normY + a.normH, b.normY + b.normH) - Math.max(a.normY, b.normY);
+          assert(dx <= EPS || dy <= EPS, `${a.title} overlaps ${b.title}`);
+        });
+      });
+      return ws;
+    };
+    const titles = (windows) => windows.map((w) => w.title).join();
+    const numbered = (n) => Array.from({ length: n }, (_, i) => `w${i + 1}`).join();
+    const distinct = (windows, k) => new Set(windows.map((w) => w[k].toFixed(6))).size;
+    // n columns, the last two on screen
+    const strip = (n) => Array.from({ length: n }, (_, i) => win(i + 1, 13 + (i - n + 2) * 749, 9, 739, 900));
+
+    const dwindle = [[9, 9, 743, 900], [762, 9, 743, 445], [1137, 464, 368, 445], [762, 690, 365, 219], [762, 464, 365, 216]];
+    const master = [[9, 9, 818, 900], [837, 9, 668, 220], [837, 239, 668, 215], [837, 464, 668, 216], [837, 690, 668, 219]];
+    [dwindle, master].forEach((rects) => {
+      const clients = rects.map((r, i) => win(i + 1, ...r));
+      parse(clients).windows.forEach((w) => {
+        const src = clients.find((c) => c.address === w.address);
+        const today = wm.normalizeWindowCoordinates(src, { x: 0, y: 0, width: 1514, height: 918 });
+        for (const k of Object.keys(today)) assert.strictEqual(w[k], today[k]);
+        assert.strictEqual(w.isGrouped, false);
+      });
+    });
+
+    const five = parse(strip(5));
+    assert.strictEqual(titles(five.windows), numbered(5));
+    assert.strictEqual(distinct(five.windows, "normY"), 1, "5 columns stay one row");
+    assert.strictEqual(titles(five.windows.filter((w) => w.onScreen)), "w4,w5");
+
+    const long = parse(strip(12));
+    assert(distinct(long.windows, "normY") > 1, "12 columns fold");
+    assert.strictEqual(titles(long.windows), numbered(12));
+    assert.strictEqual(titles(long.windows.slice().sort((a, b) => (a.normY - b.normY) || (a.normX - b.normX))), numbered(12), "Reading order");
+    for (const [direction, start, step] of [["right", 0, 1], ["left", 11, -1]]) {
+      let cur = long.windows[start].address;
+      for (let i = start + step; i >= 0 && i < 12; i += step) {
+        cur = nav.findSpatialTarget([long], cur, 1, direction).address;
+        assert.strictEqual(cur, `0x${i + 1}`, `${direction} visits every window in order`);
+      }
+    }
+
+    // A column hanging off the screen by a sliver is still part of a strip
+    parse([win(1, -60, 9, 739, 900), win(2, 689, 9, 739, 900)]);
+
+    const stacked = parse([
+      win(1, -736, 9, 739, 900), win(2, 13, 9, 739, 445), win(3, 13, 464, 739, 445), win(4, 762, 9, 739, 900),
+    ]).windows;
+    assert.strictEqual(stacked[1].normX, stacked[2].normX);
+    assert(stacked[1].normY + stacked[1].normH <= stacked[2].normY + EPS, "Stacked column stays stacked");
+    assert.strictEqual(stacked[2].isGrouped, false);
+
+    const down = parse(Array.from({ length: 8 }, (_, i) => win(i + 1, 9, 13 + (i - 6) * 451, 1496, 441)));
+    assert.strictEqual(titles(down.windows), numbered(8));
+    assert(distinct(down.windows, "normX") > 1, "Vertical strip folds into columns");
+
+    const mono = parse([1, 2, 3, 4, 5].map((i) => win(i, 9, 9, 1496, 900)));
+    mono.windows.forEach((w, i) => {
+      assert.strictEqual(w.isGrouped, true);
+      assert.strictEqual(w.groupIndex, i);
+      assert.strictEqual(w.groupLength, 5);
+      assert.strictEqual(titles(w.groupMembers), numbered(5));
+    });
+
+    parse([1, 2, 3, 4, 5, 6].map((i) => float(i, 100 + i * 10, 100 + i * 10, 800, 600)));
+
+    const floats = (first) => [float(first, 300, 200, 900, 500), float(first + 1, 320, 220, 900, 500)];
+    const dwindle3 = [[9, 9, 743, 900], [762, 9, 743, 445], [762, 464, 743, 445]].map((r, i) => win(i + 1, ...r));
+    [[dwindle3, 3], [strip(9), 9]].forEach(([tiles, n]) => {
+      const ws = parse(floats(n + 1).concat(tiles));
+      const tileRight = Math.max(...ws.windows.slice(0, n).map((w) => w.normX + w.normW));
+      assert(ws.windows.slice(0, n).every((w) => !w.floating), "Tiles numbered first");
+      assert(ws.windows.slice(n).every((w) => w.floating && w.normX >= tileRight - EPS), "Floats sit right of tiles");
+    });
+
+    const grouped = { grouped: ["0x1", "0x2"] };
+    const group = parse([float(1, 100, 100, 800, 600, grouped), float(2, 100, 100, 800, 600, grouped), float(3, 200, 200, 800, 600)]).windows;
+    assert(same(group[0], group[1]), "Group shares one rect");
+    assert.strictEqual(group[1].isGrouped, true);
+
+    const lone = float(1, 300, 200, 600, 400);
+    const loneWin = parse([lone]).windows[0];
+    assert(same(loneWin, wm.normalizeWindowCoordinates(lone, { x: 0, y: 0, width: 1514, height: 918 })), "Lone float keeps its position");
+
+    const full = parse(
+      [win(1, 8, 34, 756, 918), win(2, 0, 0, 1536, 960, { fullscreen: 2 })],
+      { width: 1920, height: 1200, scale: 1.25, reserved: [0, 26, 0, 0] },
+    );
+    assert.strictEqual(titles(full.windows), "w1,w2", "Fullscreen window does not hide the tile");
+
+    parse(Array.from({ length: 25 }, (_, i) => float(i + 1, 100 + i, 100 + i, 800, 600)));
+    parse(strip(30));
+
+    // Deep dwindle spirals would shrink past readable: they become an even grid
+    const readable = (ws) => ws.windows.forEach((w) => assert(w.normW >= 0.09 && w.normH >= 0.12, `${w.title} is readable`));
+    const reachable = (ws) => {
+      const seen = new Set([ws.windows[0].address]);
+      for (const address of seen) {
+        for (const direction of ["left", "right", "up", "down"]) {
+          const target = nav.findSpatialTarget([ws], address, 1, direction);
+          if (target && target.address) seen.add(target.address);
+        }
+      }
+      assert.strictEqual(seen.size, ws.windows.length, "Arrow keys reach every window");
+    };
+
+    // Floating windows keep their relative places: a real desktop with three equal terminals and a browser
+    const desktop = parse([
+      float(1, 975, 74, 927, 1108), float(2, 658, 435, 1100, 760), float(3, 158, 124, 1100, 760), float(4, 482, 292, 1100, 760),
+    ], { width: 1920, height: 1200 }).windows;
+    assert.strictEqual(titles(desktop), "w3,w4,w1,w2", "Top left, bottom left, top right, bottom right");
+    assert(desktop.reduce((sum, w) => sum + w.normW * w.normH, 0) > 0.9, "Floating windows fill the card");
+
+    let seed = 1;
+    const rand = (n) => (seed = (seed * 48271) % 2147483647) % n;
+    for (let round = 0; round < 400; round++) {
+      let rects = [[9, 9, 1496, 900]];
+      const count = 1 + rand(12);
+      if (round % 2) {
+        while (rects.length < count) {
+          const [x, y, w, h] = rects.pop();
+          if (w > h) rects.push([x, y, w / 2 - 5, h], [x + w / 2 + 5, y, w / 2 - 5, h]);
+          else rects.push([x, y, w, h / 2 - 5], [x, y + h / 2 + 5, w, h / 2 - 5]);
+        }
+      } else {
+        let x = count > 1 ? 9 - rand(4000) : 9; // a lone column is always on screen
+        rects = Array.from({ length: count }, () => {
+          const w = 300 + rand(1200);
+          x += w + 10;
+          return [x - w - 10, 9, w, 900];
+        });
+      }
+      const clients = rects.map((r, i) => win(i + 1, ...r));
+      for (let f = rand(8); f > 0; f--) clients.push(float(100 + f, rand(1400), rand(800), 100 + rand(1400), 100 + rand(800)));
+      const ws = parse(clients);
+      if (clients.length <= 12) readable(ws);
+      reachable(ws);
+    }
+
+    console.log("  ✓ Scrolling, monocle, dwindle, master and floating layouts stay visible on the card");
+  }
 }
 
 if (require.main === module) {
