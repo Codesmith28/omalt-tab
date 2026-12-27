@@ -7,7 +7,7 @@ function run() {
   console.log("--> Testing WindowModel.js (Snapshots, Geometry, Grouping, Scaling)...");
   const wm = loadModule("js/WindowModel.js");
 
-  // Test 1: parseSnapshot creates cards for populated and in-between empty workspaces
+  // Test 1: parseSnapshot creates cards only for populated workspaces
   {
     const mockData = {
       clients: [
@@ -50,41 +50,27 @@ function run() {
     };
 
     const parsed = wm.parseSnapshot(mockData, ["a", "s", "d", "f", "g"]);
-    assert.strictEqual(
-      parsed.workspaces.length,
-      3,
-      "Expected 3 workspaces (1, 2, 3)",
-    );
+    assert.strictEqual(parsed.workspaces.length, 2, "Expected only populated workspaces (1, 3)");
     assert.strictEqual(parsed.workspaces[0].id, 1);
-    assert.strictEqual(parsed.workspaces[1].id, 2);
-    assert.strictEqual(parsed.workspaces[2].id, 3);
-
-    // Workspace 2 must be marked empty
-    assert.strictEqual(
-      parsed.workspaces[1].isEmpty,
-      true,
-      "Workspace 2 should be empty",
-    );
-    assert.strictEqual(
-      parsed.workspaces[1].letter,
-      "S",
-      "Workspace 2 letter should be S",
-    );
-    assert.strictEqual(
-      parsed.workspaces[1].windows.length,
-      0,
-      "Workspace 2 should have 0 windows",
-    );
-
-    // Workspace 1 and 3 should have windows
-    assert.strictEqual(parsed.workspaces[0].isEmpty, false);
     assert.strictEqual(parsed.workspaces[0].letter, "A");
-    assert.strictEqual(parsed.workspaces[2].isEmpty, false);
-    assert.strictEqual(parsed.workspaces[2].letter, "D");
+    assert.strictEqual(parsed.workspaces[1].id, 3);
+    assert.strictEqual(parsed.workspaces[1].letter, "D");
+    assert.strictEqual(parsed.workspaces[1].isEmpty, false);
 
-    console.log(
-      "  ✓ parseSnapshot handles empty in-between workspaces correctly",
-    );
+    console.log("  ✓ parseSnapshot skips empty in-between workspaces");
+  }
+
+  // Workspaces are ordered most recently used first, letters stay tied to workspace id
+  {
+    const mk = (addr, ws, fh) => ({ address: addr, mapped: true, workspace: { id: ws }, at: [0, 0], size: [800, 600], title: addr, class: "foot", focusHistoryID: fh });
+    const parsed = wm.parseSnapshot({
+      clients: [mk("0x1", 1, 3), mk("0x2", 2, 0), mk("0x3", 3, 1), mk("0x4", 1, 2)],
+      workspaces: [{ id: 1 }, { id: 2 }, { id: 3 }],
+      monitors: [{ id: 0, name: "eDP-1", width: 1920, height: 1080, x: 0, y: 0, focused: true, activeWorkspace: { id: 2 } }],
+    }, ["a", "s", "d"]);
+    assert.deepStrictEqual(Array.from(parsed.workspaces, (w) => w.id), [2, 3, 1]);
+    assert.deepStrictEqual(Array.from(parsed.workspaces, (w) => w.letter), ["S", "D", "A"]);
+    console.log("  ✓ parseSnapshot orders workspaces by most recent use");
   }
 
   // Test 7: WindowModel.js ignores Omarchy menu bar reserved space for app outlines
@@ -166,7 +152,7 @@ function run() {
     console.log("  ✓ parseSnapshot with zero windows returns empty mruList and empty workspaces");
   }
 
-  // Test 10: Being on workspace 4 with zero windows open anywhere returns workspaces 1, 2, 3, 4
+  // Test 10: Being on workspace 4 with zero windows open anywhere returns only workspace 4
   {
     const emptySnapshotWs4 = {
       clients: [],
@@ -186,18 +172,12 @@ function run() {
 
     const parsed = wm.parseSnapshot(emptySnapshotWs4, ["a", "s", "d", "f"]);
     assert.strictEqual(parsed.mruList.length, 0, "mruList should be empty");
-    assert.strictEqual(parsed.workspaces.length, 4, "Should show workspaces 1, 2, 3, 4");
-    assert.strictEqual(parsed.workspaces[0].id, 1);
-    assert.strictEqual(parsed.workspaces[0].letter, "A");
-    assert.strictEqual(parsed.workspaces[1].id, 2);
-    assert.strictEqual(parsed.workspaces[1].letter, "S");
-    assert.strictEqual(parsed.workspaces[2].id, 3);
-    assert.strictEqual(parsed.workspaces[2].letter, "D");
-    assert.strictEqual(parsed.workspaces[3].id, 4);
-    assert.strictEqual(parsed.workspaces[3].letter, "F");
-    assert.strictEqual(parsed.workspaces[3].isActive, true);
+    assert.strictEqual(parsed.workspaces.length, 1, "Should show only the active workspace");
+    assert.strictEqual(parsed.workspaces[0].id, 4);
+    assert.strictEqual(parsed.workspaces[0].letter, "F");
+    assert.strictEqual(parsed.workspaces[0].isActive, true);
 
-    console.log("  ✓ On workspace 4 with zero windows, all workspaces 1..4 are generated with correct letters");
+    console.log("  ✓ On workspace 4 with zero windows, only workspace 4 is shown");
   }
 
   // Test 12: Multi-monitor setups: active monitor resolution, coordinate normalization, and per-workspace mapping
@@ -262,20 +242,22 @@ function run() {
     const parsed = wm.parseSnapshot(multiMonSnapshot, ["a", "s"]);
     assert.strictEqual(parsed.activeMonitorName, "DP-1", "Active monitor name should be DP-1");
     assert.strictEqual(parsed.workspaces.length, 2, "Should have 2 workspaces");
+    const ws1 = parsed.workspaces.find((w) => w.id === 1);
+    const ws2 = parsed.workspaces.find((w) => w.id === 2);
 
     // Workspace 1 on eDP-1
-    assert.strictEqual(parsed.workspaces[0].monitorName, "eDP-1");
-    assert.strictEqual(parsed.workspaces[0].monitorId, 0);
-    assert.strictEqual(parsed.workspaces[0].isActive, false);
+    assert.strictEqual(ws1.monitorName, "eDP-1");
+    assert.strictEqual(ws1.monitorId, 0);
+    assert.strictEqual(ws1.isActive, false);
 
     // Workspace 2 on DP-1 (active monitor's workspace)
-    assert.strictEqual(parsed.workspaces[1].monitorName, "DP-1");
-    assert.strictEqual(parsed.workspaces[1].monitorId, 1);
-    assert.strictEqual(parsed.workspaces[1].isActive, true);
+    assert.strictEqual(ws2.monitorName, "DP-1");
+    assert.strictEqual(ws2.monitorId, 1);
+    assert.strictEqual(ws2.isActive, true);
 
     // Check window normalization on DP-1:
     // NormX should be (2120 - 1920) / 2560 = 200 / 2560 = 0.078125, NOT clamped or based on eDP-1
-    const winDP1 = parsed.workspaces[1].windows[0];
+    const winDP1 = ws2.windows[0];
     const expectedNormX = (2120 - 1920) / 2560;
     assert(Math.abs(winDP1.normX - expectedNormX) < 0.001, `normX on DP-1 should be ~${expectedNormX}, got ${winDP1.normX}`);
     const expectedNormW = 1280 / 2560; // 0.5
