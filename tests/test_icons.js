@@ -77,6 +77,7 @@ function run() {
         if (name === "ghostty") return "/usr/share/icons/hicolor/scalable/apps/ghostty.svg";
         if (name === "brave-desktop") return "image://icon/brave-desktop";
         if (name === "vscode") return "image://icon/vscode";
+        if (name === "foot" || name === "herdr") return "image://icon/" + name;
         if (name === "whatsapp") return "/home/codesmith28/.local/share/icons/hicolor/256x256/apps/whatsapp.png";
         if (name === "application-x-executable") return "image://icon/application-x-executable";
         return "";
@@ -119,6 +120,17 @@ function run() {
     // 2. Resolve VSCode via DesktopEntries byId
     const codeRes = icons.resolveIcon(mockQuickshell, mockDesktopEntries, "code", "code");
     assert.strictEqual(codeRes, "image://icon/vscode", "Should resolve VSCode to vscode via desktop entry");
+
+    // 2b. Class names beat title clues: herdr runs in foot (initialTitle "foot"); its Herdr.desktop
+    // sits outside XDG_DATA_DIRS so only the theme icon "herdr" is findable
+    const herdrEntries = {
+      byId: (id) => (id === "foot" ? { id: "foot", icon: "foot" } : null),
+      applications: { values: [
+        { id: "foot", icon: "foot", startupClass: "foot" },
+      ] },
+    };
+    const herdrRes = icons.resolveIcon(mockQuickshell, herdrEntries, "org.omarchy.herdr", "org.omarchy.herdr", null, "extron: CIS", "foot");
+    assert.strictEqual(herdrRes, "image://icon/herdr", "Should resolve herdr from its class, not foot from its title");
 
     // 3. Resolve Ghostty via theme candidate lookup
     const ghosttyRes = icons.resolveIcon(mockQuickshell, mockDesktopEntries, "com.mitchellh.ghostty", "com.mitchellh.ghostty");

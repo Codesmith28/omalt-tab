@@ -376,29 +376,6 @@ function resolveIcon(quickshell, desktopEntries, clientClass, initialClass, shel
         }
     }
 
-    // 1. DesktopEntries direct lookup by candidate ID (e.g. "Whatsapp", "brave-browser", "code")
-    if (desktopEntries && typeof desktopEntries.byId === "function") {
-        for (var i = 0; i < candidates.length; i++) {
-            var cand = candidates[i];
-            var entry = desktopEntries.byId(cand) || desktopEntries.byId(cand + ".desktop");
-            if (entry && entry.icon) {
-                var p = queryPath(entry.icon);
-                if (p) return save(p);
-            }
-        }
-    }
-
-    // 2. DesktopEntries heuristic lookup
-    if (desktopEntries && typeof desktopEntries.heuristicLookup === "function") {
-        for (var i = 0; i < candidates.length; i++) {
-            var entry = desktopEntries.heuristicLookup(candidates[i]);
-            if (entry && entry.icon) {
-                var p = queryPath(entry.icon);
-                if (p) return save(p);
-            }
-        }
-    }
-
     // Collect list of desktop entries
     var apps = [];
     if (desktopEntries && desktopEntries.applications && desktopEntries.applications.values) {
@@ -410,7 +387,64 @@ function resolveIcon(quickshell, desktopEntries, clientClass, initialClass, shel
         } catch (e) {}
     }
 
-    // 3. Web app domain match against desktop entry Exec commands (e.g. Exec=omarchy-launch-webapp "https://web.whatsapp.com/")
+    // Steps 1, 2, 4, 5 against one candidate list
+    function lookup(candidates) {
+        // a. DesktopEntries direct lookup by candidate ID (e.g. "Whatsapp", "brave-browser", "code")
+        if (desktopEntries && typeof desktopEntries.byId === "function") {
+            for (var i = 0; i < candidates.length; i++) {
+                var cand = candidates[i];
+                var entry = desktopEntries.byId(cand) || desktopEntries.byId(cand + ".desktop");
+                if (entry && entry.icon) {
+                    var p = queryPath(entry.icon);
+                    if (p) return p;
+                }
+            }
+        }
+
+        // b. DesktopEntries heuristic lookup
+        if (desktopEntries && typeof desktopEntries.heuristicLookup === "function") {
+            for (var i = 0; i < candidates.length; i++) {
+                var entry = desktopEntries.heuristicLookup(candidates[i]);
+                if (entry && entry.icon) {
+                    var p = queryPath(entry.icon);
+                    if (p) return p;
+                }
+            }
+        }
+
+        // c. DesktopEntries list lookup matching startupClass, id, name, genericName, or comment
+        if (apps.length > 0) {
+            for (var i = 0; i < candidates.length; i++) {
+                var target = candidates[i].toLowerCase();
+                for (var j = 0; j < apps.length; j++) {
+                    var a = apps[j].entry || apps[j];
+                    if (!a) continue;
+                    var sCls = (a.startupClass || "").toLowerCase();
+                    var aId = (a.id || "").toLowerCase().replace(/\.desktop$/, "");
+                    var aName = (a.name || "").toLowerCase();
+                    var aGen = (a.genericName || "").toLowerCase();
+                    var aComm = (a.comment || "").toLowerCase();
+                    if (sCls === target || aId === target || aName === target || aGen === target || aComm === target) {
+                        if (a.icon) {
+                            var p = queryPath(a.icon);
+                            if (p) return p;
+                        }
+                    }
+                }
+            }
+        }
+
+        // d. Probing native icon theme directly with candidates
+        for (var i = 0; i < candidates.length; i++) {
+            var cand = candidates[i];
+            if (!isValidIconCandidate(cand)) continue;
+            var p = queryPath(cand);
+            if (p) return p;
+        }
+        return "";
+    }
+
+    // 1. Web app domain match against desktop entry Exec commands (e.g. Exec=omarchy-launch-webapp "https://web.whatsapp.com/")
     if (webAppDomains.length > 0 && apps.length > 0) {
         for (var d = 0; d < webAppDomains.length; d++) {
             var domain = webAppDomains[d];
@@ -428,37 +462,16 @@ function resolveIcon(quickshell, desktopEntries, clientClass, initialClass, shel
         }
     }
 
-    // 4. DesktopEntries list lookup matching startupClass, id, name, genericName, or comment
-    if (apps.length > 0) {
-        for (var i = 0; i < candidates.length; i++) {
-            var target = candidates[i].toLowerCase();
-            for (var j = 0; j < apps.length; j++) {
-                var a = apps[j].entry || apps[j];
-                if (!a) continue;
-                var sCls = (a.startupClass || "").toLowerCase();
-                var aId = (a.id || "").toLowerCase().replace(/\.desktop$/, "");
-                var aName = (a.name || "").toLowerCase();
-                var aGen = (a.genericName || "").toLowerCase();
-                var aComm = (a.comment || "").toLowerCase();
-                if (sCls === target || aId === target || aName === target || aGen === target || aComm === target) {
-                    if (a.icon) {
-                        var p = queryPath(a.icon);
-                        if (p) return save(p);
-                    }
-                }
-            }
-        }
-    }
+    // 2. Names from the window class first, then title clues: a terminal app such as herdr
+    // (class org.omarchy.herdr, initialTitle "foot") must not resolve to foot.desktop
+    var browserFallbacks = [cClass, iClass].map(function(c) { return (c || "").match(BROWSER_PREFIX_REGEX); })
+        .filter(Boolean).map(function(m) { return m[0].replace(/-$/, "").toLowerCase(); });
+    var classCandidates = getNativeIconCandidates(cClass, iClass).filter(function(c) { return browserFallbacks.indexOf(c) === -1; });
+    var titleCandidates = candidates.filter(function(c) { return classCandidates.indexOf(c) === -1; });
+    var hit = lookup(classCandidates) || lookup(titleCandidates);
+    if (hit) return save(hit);
 
-    // 5. Probing native icon theme directly with candidates
-    for (var i = 0; i < candidates.length; i++) {
-        var cand = candidates[i];
-        if (!isValidIconCandidate(cand)) continue;
-        var p = queryPath(cand);
-        if (p) return save(p);
-    }
-
-    // 6. Default system application icon fallback
+    // 3. Default system application icon fallback
     var fallback = "";
     if (typeof quickshell.iconPath === "function") {
         fallback = quickshell.iconPath("application-x-executable", true) || quickshell.iconPath("system-run", true);
