@@ -127,7 +127,7 @@ hl.define_submap("omalt-tab", function()
     local ws_keys = { "a", "s", "d", "f", "g", "h", "j", "k", "l", "semicolon" }
     local ws_letters = { "a", "s", "d", "f", "g", "h", "j", "k", "l", ";" }
     for idx, k in ipairs(ws_keys) do
-        bind_action(k, "workspace " .. ws_letters[idx])
+        bind_action(k, "workspace '" .. ws_letters[idx] .. "'") -- quoted: sh treats bare ; as separator
     end
 
     -- Window numbers: 1-9
