@@ -392,56 +392,27 @@ function parseSnapshot(data, wsLetters) {
         ? activeMonitor.activeWorkspace.id
         : -1;
 
-    // Collect all workspace IDs that have windows, are active, or exist in Hyprland
-    var populatedIds = [];
-    for (var cWsId in wsClientsMap) {
-        var idNum = parseInt(cWsId);
-        if (idNum > 0 && populatedIds.indexOf(idNum) === -1) {
-            populatedIds.push(idNum);
-        }
-    }
-    for (var w = 0; w < workspaces.length; w++) {
-        var wid = workspaces[w].id;
-        if (wid > 0 && populatedIds.indexOf(wid) === -1) {
-            populatedIds.push(wid);
-        }
-    }
-    if (activeWsId > 0 && populatedIds.indexOf(activeWsId) === -1) {
-        populatedIds.push(activeWsId);
-    }
-
+    // Only workspaces that hold windows; fall back to the active one when nothing is open
+    var populatedIds = Object.keys(wsClientsMap).map(Number).filter(function(id) { return id > 0; });
     if (populatedIds.length === 0) {
         populatedIds.push(activeWsId > 0 ? activeWsId : 1);
     }
 
-    var minId = 1;
-    for (var p = 0; p < populatedIds.length; p++) {
-        if (populatedIds[p] > 0 && populatedIds[p] < minId) {
-            minId = populatedIds[p];
-        }
-    }
-    var maxId = Math.max(1, Math.max.apply(null, populatedIds));
+    var visibleWorkspaces = populatedIds.map(function(id) {
+        return wsObjectMap[id] || {
+            id: id,
+            name: "" + id,
+            monitor: activeMonitor.name || "",
+            monitorID: (activeMonitor.id !== undefined) ? activeMonitor.id : 0,
+            windows: 0
+        };
+    });
 
-    // Build the complete list of workspaces from minId to maxId,
-    // including any empty workspaces in between
-    var visibleWorkspaces = [];
-    for (var id = minId; id <= maxId; id++) {
-        var existing = wsObjectMap[id];
-        if (existing) {
-            visibleWorkspaces.push(existing);
-        } else {
-            visibleWorkspaces.push({
-                id: id,
-                name: "" + id,
-                monitor: activeMonitor.name || "",
-                monitorID: (activeMonitor.id !== undefined) ? activeMonitor.id : 0,
-                windows: 0
-            });
-        }
+    // Most recently used first, like Windows Alt+Tab: rank by the freshest focusHistoryID inside
+    function lastUsed(id) {
+        return Math.min.apply(null, (wsClientsMap[id] || []).map(function(c) { return c.focusHistoryID; }).concat(Infinity));
     }
-
-    // Sort ascending by ID
-    visibleWorkspaces.sort(function(a, b) { return a.id - b.id; });
+    visibleWorkspaces.sort(function(a, b) { return (lastUsed(a.id) - lastUsed(b.id)) || (a.id - b.id); });
 
     var processedWorkspaces = [];
 

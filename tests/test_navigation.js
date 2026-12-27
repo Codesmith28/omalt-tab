@@ -69,7 +69,7 @@ function run() {
     );
   }
 
-  // Test 3: 2D Spatial navigation across empty workspaces
+  // Test 3: 2D Spatial navigation skips empty workspaces
   {
     const mockData = {
       clients: [
@@ -113,7 +113,7 @@ function run() {
 
     const parsed = wm.parseSnapshot(mockData, ["a", "s", "d"]);
 
-    // Move right from 0x1 in ws 1 -> should go to ws 2 (empty)
+    // Empty ws 2 has no card, so right from 0x1 lands on 0x3 in ws 3
     const targetRight = nav.findSpatialTarget(
       parsed.workspaces,
       "0x1",
@@ -121,22 +121,11 @@ function run() {
       "right",
     );
     assert(targetRight !== null, "Spatial target should exist");
-    assert.strictEqual(targetRight.wsId, 2);
-    assert.strictEqual(targetRight.isWorkspace, true);
-
-    // Move right again from ws 2 -> should go to 0x3 in ws 3
-    const targetRight2 = nav.findSpatialTarget(
-      parsed.workspaces,
-      null,
-      2,
-      "right",
-    );
-    assert(targetRight2 !== null);
-    assert.strictEqual(targetRight2.wsId, 3);
-    assert.strictEqual(targetRight2.address, "0x3");
+    assert.strictEqual(targetRight.wsId, 3);
+    assert.strictEqual(targetRight.address, "0x3");
 
     console.log(
-      "  ✓ findSpatialTarget smoothly navigates across empty workspaces",
+      "  ✓ findSpatialTarget skips hidden empty workspaces",
     );
   }
 

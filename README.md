@@ -49,8 +49,8 @@ Most Linux Wayland task switchers either blindly iterate windows in an unstructu
   Centralized defense against CVE Unicode bidirectional override spoofing (CVE RTL-override: U+200E, U+200F, U+202A–U+202E, U+2066–U+2069), control character injection, and rich-text disruption across all UI sinks with explicit `PlainText` formatting.
 - 🛡 **Recursion-Safe Lifecycle Engine**:
   Guarded dismissal architecture (`isDismissing`) preventing mutual recursion between overlay closing and Omarchy shell hides. Window focus is safely dispatched via `QtObject` and `Quickshell.execDetached` before surface teardown.
-- 🌌 **Empty Workspace Traversal**:
-  Unpopulated workspaces between active desktops are automatically detected and presented as cleanly styled empty cards. Jump to an empty desktop with a single keystroke and release `Alt` to land directly on it.
+- 🌌 **Populated Workspaces Only**:
+  Only workspaces holding windows get a card, ordered most recently used first (like Windows Alt+Tab). Empty desktops stay hidden; their home-row key still jumps straight to them.
 - 🎨 **Reactive Omarchy Theme Binding**:
   Inherits active palette colors (`Color.menu`, `Color.accent`, `Color.foreground`), background scrim dimming, active typography (`Style.font.*`), and corner rounding (`Style.cornerRadius`) on the fly.
 - 🚀 **Sub-Millisecond UNIX Domain Socket**:
@@ -74,8 +74,8 @@ Most Linux Wayland task switchers either blindly iterate windows in an unstructu
 
 ### Dynamic Multi-Row & Staggered Alignment (> 6 Workspaces)
 When 7 to 10 workspaces are active, the switcher automatically splits into two rows:
-- **Row 1**: Upper workspaces (e.g. 1–5).
-- **Row 2**: Lower workspaces (e.g. 6–10), offset by a half-step ($0.5 \times \text{stepSize}$) in an organic brickwork pattern so cards are never stacked rigidly on top of each other.
+- **Row 1**: Most recently used workspaces.
+- **Row 2**: Less recently used workspaces, offset by a half-step ($0.5 \times \text{stepSize}$) in an organic brickwork pattern so cards are never stacked rigidly on top of each other.
 - **2D Spatial Traversal**: Pressing <kbd>↑</kbd> and <kbd>↓</kbd> navigates smoothly between rows.
 
 ### Full-Desktop Scrim Dimming
